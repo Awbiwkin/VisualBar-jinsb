@@ -1,1 +1,14 @@
-
+{
+  "name": "VisualBar Repo",
+  "identifier": "com.awbiwkin.visualbar",
+  "tweaks": [
+    {
+      "name": "VisualBar",
+      "identifier": "com.visual.bar.jinsb",
+      "version": "1.0.0",
+      "description": "Hide VPN icon/pill visually, spoof signal bars, RAT label and carrier name for iOS 27.0.1",
+      "author": "awbiwkin",
+      "downloadURL": "https://awbiwkin.github.io/VisualBar-jinsb/VisualBar.dylib"
+    }
+  ]
+}
