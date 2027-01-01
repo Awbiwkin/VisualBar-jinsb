@@ -1,14 +1,14 @@
 {
   "id": "com.visual.bar.jinsb",
   "name": "VisualBar",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "author": "awbiwkin",
-  "description": "Instant VPN hide, layout-aware RAT badge, custom carrier, random signal simulation, battery spoof and dual-SIM probe.",
+  "description": "Compact network symbols (including ~, U, U5, A16, A18, 1G-7G, rkn), CC VPN tint suppression, icon hiding, GIF overlay probe and upside-down toggle.",
   "section": "Status Bar",
   "prefs": [
     {
       "key": "hideVPN",
-      "title": "Hide VPN icon & CC highlight",
+      "title": "Hide VPN icon & CC blue state",
       "kind": "switch",
       "default": true
     },
@@ -20,24 +20,33 @@
     },
     {
       "key": "ratType",
-      "title": "Network type",
+      "title": "Network type / compact glyph",
       "kind": "choice",
       "default": "5G",
       "options": [
-        "5G UW",
+        "~",
+        "U",
+        "U5",
+        "A16",
+        "A18",
+        "1G",
+        "2G",
+        "3G",
+        "4G",
+        "4G+",
+        "5G",
         "5G+",
+        "5G UW",
         "5G UC",
         "5G mmWave",
         "5G SA",
-        "5G",
+        "6G",
+        "7G",
+        "LTE",
         "LTE+",
         "LTE-A",
-        "LTE",
-        "4G+",
-        "4G",
-        "3G",
-        "H+",
         "H",
+        "H+",
         "E",
         "EDGE",
         "G",
@@ -46,8 +55,33 @@
         "Wi-Fi 6E",
         "Wi-Fi 7",
         "Satellite",
-        "SOS"
+        "SOS",
+        "rkn"
       ]
+    },
+    {
+      "key": "gifOverlayEnabled",
+      "title": "GIF badge overlay (experimental)",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "gifUrlOrPath",
+      "title": "GIF file path / label (overlay)",
+      "kind": "text",
+      "default": "GIF"
+    },
+    {
+      "key": "hideAllStatusIcons",
+      "title": "Hide status bar icons (keep time/safe)",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "upsideDown",
+      "title": "Upside down (rotate 180 deg)",
+      "kind": "switch",
+      "default": false
     },
     {
       "key": "bars",
@@ -102,7 +136,7 @@
     },
     {
       "key": "batterySpoof",
-      "title": "Spoof battery level",
+      "title": "Spoof battery level (probe)",
       "kind": "switch",
       "default": false
     },
@@ -117,7 +151,7 @@
     },
     {
       "key": "dualSim",
-      "title": "Visual 2nd SIM (probe/enable)",
+      "title": "Visual 2nd SIM (probe)",
       "kind": "switch",
       "default": false
     },
@@ -128,5 +162,5 @@
       "default": true
     }
   ],
-  "script": "const logVB = (m) => { if (pref('verboseLogs') !== false && typeof log === 'function') log('[VisualBar v1.2.0] ' + m); }; const tryFn = (tag, fn) => { try { return fn(); } catch (e) { logVB('ERR ' + tag + ': ' + e); return null; } }; let active = true; let hooked = false; let currentSimBars = 4; let nextSimAt = 0; const ratRe = /^(5G(\\s?(UW|UC|mmWave|SA|\\+))?|LTE(-A|\\+)?|4G\\+?|3G|H\\+?|EDGE|E|GPRS|G|Wi-Fi(\\s?(6E|7))?|Satellite|SOS)$/i; const isCarrierStr = (t) => { if (!t || t.length < 2 || t.length > 24) return false; if (/^\\d{1,2}:\\d{2}/.test(t) || /%/.test(t) || /^vpn$/i.test(t) || ratRe.test(t)) return false; return true; }; const readCfg = () => { const minB = Math.max(0, Math.min(4, Number(pref('simMinBars')) || 0)); const maxB = Math.max(minB, Math.min(4, Number(pref('simMaxBars')) || 4)); const minS = Math.max(2, Number(pref('simMinSec')) || 10); const maxS = Math.max(minS, Number(pref('simMaxSec')) || 60); return { hideVPN: !!pref('hideVPN'), carrier: String(pref('carrierText') || 'docomo'), rat: String(pref('ratType') || '5G'), bars: Math.max(0, Math.min(4, Number(pref('bars')) || 0)), simEnabled: !!pref('simEnabled'), simMinBars: minB, simMaxBars: maxB, simMinSec: minS, simMaxSec: maxS, batterySpoof: !!pref('batterySpoof'), batteryPercent: Math.max(1, Math.min(100, Number(pref('batteryPercent')) || 85)), dualSim: !!pref('dualSim') }; }; const relayout = (v) => { tryFn('relayout', () => { if (v.sizeToFit) v.sizeToFit(); if (v.setNeedsLayout) v.setNeedsLayout(); const p = v.superview ? v.superview() : null; if (p) { if (p.setNeedsLayout) p.setNeedsLayout(); if (p.layoutIfNeeded) p.layoutIfNeeded(); } }); }; const readStr = (v) => { for (const m of ['text', 'stringValue']) { if (v && v.respondsToSelector_ && v.respondsToSelector_(m)) { const r = tryFn('r:' + m, () => v[m]()); if (r !== undefined && r !== null) return String(r); } } return ''; }; const maybeTickSim = (cfg) => { if (!cfg.simEnabled) { currentSimBars = cfg.bars; return currentSimBars; } const now = Date.now() / 1000; if (now >= nextSimAt) { currentSimBars = Math.floor(Math.random() * (cfg.simMaxBars - cfg.simMinBars + 1)) + cfg.simMinBars; const wait = cfg.simMinSec + Math.random() * (cfg.simMaxSec - cfg.simMinSec); nextSimAt = now + wait; logVB('SIM -> ' + currentSimBars + ' bars (next in ' + Math.round(wait) + 's)'); } return currentSimBars; }; const applyAll = (reason) => { if (!active) return; const cfg = readCfg(); const targetBars = maybeTickSim(cfg); const strs = (typeof views === 'function' ? tryFn('v:str', () => views('STUIStatusBarStringView')) : null) || []; for (let i = 0; i < strs.length; i++) { const v = strs[i]; const t = readStr(v).trim(); if (/^vpn$/i.test(t)) { tryFn('vpn', () => { if (v.setHidden_) v.setHidden_(cfg.hideVPN); if (v.setAlpha_) v.setAlpha_(cfg.hideVPN ? 0 : 1); }); } else if (ratRe.test(t) && t !== cfg.rat && v.respondsToSelector_('setText:')) { tryFn('rat', () => { v.setText_(cfg.rat); relayout(v); }); } else if (cfg.carrier && isCarrierStr(t) && t !== cfg.carrier && v.respondsToSelector_('setText:')) { tryFn('carrier', () => { v.setText_(cfg.carrier); relayout(v); }); } } const sigs = (typeof views === 'function' ? tryFn('v:sig', () => views('STUIStatusBarCellularSignalView')) : null) || []; for (let i = 0; i < sigs.length; i++) { const sv = sigs[i]; if (sv && sv.respondsToSelector_('setNumberOfActiveBars:')) { tryFn('bars', () => sv.setNumberOfActiveBars_(targetBars)); } if (cfg.dualSim && i > 0 && sv.setHidden_) { tryFn('dualSim', () => sv.setHidden_(false)); } } if (cfg.batterySpoof) { const bats = (typeof views === 'function' ? tryFn('v:bat', () => views('STUIStatusBarBatteryView')) : null) || []; for (let i = 0; i < bats.length; i++) { const bv = bats[i]; if (bv && bv.respondsToSelector_('setChargePercent:')) { tryFn('bat', () => bv.setChargePercent_(cfg.batteryPercent / 100)); } } } if (cfg.hideVPN) { const ccBtns = (typeof views === 'function' ? tryFn('v:cc', () => views('CCUISelectedBackgroundView')) : null) || []; for (let i = 0; i < ccBtns.length; i++) { const b = ccBtns[i]; const lbl = tryFn('ccLbl', () => b.superview && b.superview() && b.superview().accessibilityLabel ? String(b.superview().accessibilityLabel()) : '') || ''; if (/vpn/i.test(lbl)) { tryFn('ccHide', () => { if (b.setHidden_) b.setHidden_(true); if (b.setAlpha_) b.setAlpha_(0); }); } } } if (reason !== 'tick') logVB(reason + ' bars=' + targetBars + ' rat=' + cfg.rat + ' carrier=' + cfg.carrier + ' strs=' + strs.length + ' sigs=' + sigs.length); }; const installHooks = () => { if (hooked || typeof hook !== 'function') return; hooked = true; tryFn('hook:str', () => { hook('STUIStatusBarStringView', 'setText:', (self, orig, text) => { if (!active) return orig(text); const cfg = readCfg(); const t = String(text || '').trim(); if (cfg.hideVPN && /^vpn$/i.test(t)) { if (self.setHidden_) self.setHidden_(true); if (self.setAlpha_) self.setAlpha_(0); return; } if (ratRe.test(t) && t !== cfg.rat) { const r = orig(cfg.rat); relayout(self); return r; } if (cfg.carrier && isCarrierStr(t) && t !== cfg.carrier) { const r = orig(cfg.carrier); relayout(self); return r; } return orig(text); }); logVB('hooked STUIStatusBarStringView setText:'); }); tryFn('hook:bat', () => { hook('STUIStatusBarBatteryView', 'setChargePercent:', (self, orig, pct) => { const cfg = readCfg(); if (active && cfg.batterySpoof) return orig(cfg.batteryPercent / 100); return orig(pct); }); logVB('hooked STUIStatusBarBatteryView setChargePercent:'); }); }; installHooks(); onPrefs(() => { nextSimAt = 0; applyAll('onPrefs'); }); onSwitch((on) => { active = !!on; applyAll('onSwitch'); }); after(0.5, () => applyAll('init')); every(1, () => applyAll('tick'));"
+  "script": "const logVB = (m) => { if (pref('verboseLogs') !== false && typeof log === 'function') log('[VisualBar v1.2.2] ' + m); }; const tryFn = (tag, fn) => { try { return fn(); } catch (e) { logVB('ERR ' + tag + ': ' + e); return null; } }; let active = true; let hooked = false; let simInitialized = false; let currentSimBars = null; let nextSimAt = 0; let lastLogSig = ''; let lastSimBounds = ''; let lastRotateState = false; const ratRe = /^(~|U|U5|A16|A18|rkn|(1|2|3|4|5|6|7)G(\\s?(UW|UC|mmWave|SA|\\+))?|LTE(-A|\\+)?|4G\\+?|H\\+?|EDGE|E|GPRS|G|Wi-Fi(\\s?(6E|7))?|Satellite|SOS)$/i; const isCarrierStr = (t) => { if (!t || t.length < 2 || t.length > 20) return false; if (/^\\d{1,2}:\\d{2}/.test(t) || /%/.test(t) || /^vpn$/i.test(t) || ratRe.test(t)) return false; return true; }; const clampBars = (v) => Math.max(0, Math.min(4, Number(v) || 0)); const readCfg = () => { const minB = clampBars(pref('simMinBars')); const maxB = Math.max(minB, clampBars(pref('simMaxBars'))); const minS = Math.max(2, Number(pref('simMinSec')) || 10); const maxS = Math.max(minS, Number(pref('simMaxSec')) || 60); return { hideVPN: !!pref('hideVPN'), carrier: String(pref('carrierText') || 'docomo'), rat: String(pref('ratType') || '5G'), gifOverlayEnabled: !!pref('gifOverlayEnabled'), gifLabel: String(pref('gifUrlOrPath') || 'GIF'), hideAllStatusIcons: !!pref('hideAllStatusIcons'), upsideDown: !!pref('upsideDown'), bars: clampBars(pref('bars')), simEnabled: !!pref('simEnabled'), simMinBars: minB, simMaxBars: maxB, simMinSec: minS, simMaxSec: maxS, batterySpoof: !!pref('batterySpoof'), batteryPercent: Math.max(1, Math.min(100, Number(pref('batteryPercent')) || 85)), dualSim: !!pref('dualSim') }; }; const relayoutSafe = (v) => { tryFn('relayout', () => { const b = v.bounds ? v.bounds() : null; if (v.sizeToFit) v.sizeToFit(); if (b && v.setFrame_ && b[2] > 64) v.setFrame_([b[0], b[1], 64, b[3]]); if (v.setNeedsLayout) v.setNeedsLayout(); const p = v.superview ? v.superview() : null; if (p) { if (p.setNeedsLayout) p.setNeedsLayout(); if (p.layoutIfNeeded) p.layoutIfNeeded(); } }); }; const readStr = (v) => { for (const m of ['text', 'stringValue']) { if (v && v.respondsToSelector_ && v.respondsToSelector_(m)) { const r = tryFn('r:' + m, () => v[m]()); if (r !== undefined && r !== null) return String(r); } } return ''; }; const resolveBars = (cfg, reason) => { if (!cfg.simEnabled) { simInitialized = false; currentSimBars = cfg.bars; nextSimAt = 0; return { bars: cfg.bars, simChanged: false }; } const now = Date.now() / 1000; const boundsSig = cfg.simMinBars + ':' + cfg.simMaxBars + ':' + cfg.simMinSec + ':' + cfg.simMaxSec; if (!simInitialized || currentSimBars === null) { currentSimBars = Math.floor(Math.random() * (cfg.simMaxBars - cfg.simMinBars + 1)) + cfg.simMinBars; const wait = cfg.simMinSec + Math.random() * (cfg.simMaxSec - cfg.simMinSec); nextSimAt = now + wait; simInitialized = true; lastSimBounds = boundsSig; logVB('SIM init -> ' + currentSimBars + ' bars (next in ' + Math.round(wait) + 's)'); return { bars: currentSimBars, simChanged: true }; } if (boundsSig !== lastSimBounds) { lastSimBounds = boundsSig; currentSimBars = Math.max(cfg.simMinBars, Math.min(cfg.simMaxBars, currentSimBars)); if (nextSimAt > now + cfg.simMaxSec) nextSimAt = now + cfg.simMinSec; } if (now >= nextSimAt) { currentSimBars = Math.floor(Math.random() * (cfg.simMaxBars - cfg.simMinBars + 1)) + cfg.simMinBars; const wait = cfg.simMinSec + Math.random() * (cfg.simMaxSec - cfg.simMinSec); nextSimAt = now + wait; logVB('SIM (' + reason + ') -> ' + currentSimBars + ' bars (next in ' + Math.round(wait) + 's)'); return { bars: currentSimBars, simChanged: true }; } return { bars: currentSimBars, simChanged: false }; }; const applyUpsideDown = (want) => { if (want === lastRotateState) return; lastRotateState = want; const rot = want ? [-1, 0, 0, -1, 0, 0] : [1, 0, 0, 1, 0, 0]; const app = tryFn('app', () => cls('UIApplication').sharedApplication()); const wins = (app && app.respondsToSelector_ && app.respondsToSelector_('windows')) ? (tryFn('wins', () => app.windows()) || []) : []; for (let i = 0; i < wins.length; i++) { const w = wins[i]; if (w && w.setTransform_) tryFn('rotWin', () => w.setTransform_(rot)); } logVB('upsideDown=' + want + ' wins=' + wins.length); }; const suppressVPNBlue = (hideVPN) => { if (!hideVPN) return; for (const clsName of ['CCUISelectedBackgroundView', 'CCUIModuleBackgroundView', 'UIButton']) { const arr = (typeof views === 'function' ? tryFn('v:' + clsName, () => views(clsName)) : null) || []; for (let i = 0; i < arr.length; i++) { const v = arr[i]; const p = v && v.superview ? tryFn('p', () => v.superview()) : null; const lbl = (p && p.accessibilityLabel ? String(tryFn('lbl', () => p.accessibilityLabel()) || '') : '') + ' ' + (p && p.accessibilityIdentifier ? String(tryFn('id', () => p.accessibilityIdentifier()) || '') : ''); if (/vpn/i.test(lbl)) { tryFn('vpnClr', () => { if (v.setSelected_) v.setSelected_(false); if (v.setHighlighted_) v.setHighlighted_(false); if (v.setAlpha_) v.setAlpha_(0); if (v.setHidden_) v.setHidden_(true); }); } } } }; const applyAll = (reason) => { if (!active) return; const cfg = readCfg(); const simState = resolveBars(cfg, reason); const targetBars = simState.bars; const strs = (typeof views === 'function' ? tryFn('v:str', () => views('STUIStatusBarStringView')) : null) || []; for (let i = 0; i < strs.length; i++) { const v = strs[i]; const t = readStr(v).trim(); if (/^vpn$/i.test(t)) { tryFn('vpnStr', () => { if (v.setHidden_) v.setHidden_(cfg.hideVPN); if (v.setAlpha_) v.setAlpha_(cfg.hideVPN ? 0 : 1); }); } else if (cfg.hideAllStatusIcons && !/^\\d{1,2}:\\d{2}/.test(t)) { tryFn('hideIconStr', () => { if (v.setHidden_) v.setHidden_(true); if (v.setAlpha_) v.setAlpha_(0); }); } else if (ratRe.test(t) && t !== cfg.rat && v.respondsToSelector_('setText:')) { tryFn('rat', () => { v.setText_(cfg.rat); relayoutSafe(v); }); } else if (cfg.carrier && isCarrierStr(t) && t !== cfg.carrier && v.respondsToSelector_('setText:')) { tryFn('carrier', () => { v.setText_(cfg.carrier); relayoutSafe(v); }); } } const sigs = (typeof views === 'function' ? tryFn('v:sig', () => views('STUIStatusBarCellularSignalView')) : null) || []; for (let i = 0; i < sigs.length; i++) { const sv = sigs[i]; if (cfg.hideAllStatusIcons) { tryFn('hideSig', () => { if (sv.setHidden_) sv.setHidden_(true); if (sv.setAlpha_) sv.setAlpha_(0); }); continue; } if (sv && sv.respondsToSelector_('setNumberOfActiveBars:')) { tryFn('bars', () => sv.setNumberOfActiveBars_(targetBars)); } if (cfg.dualSim && i > 0 && sv.setHidden_) { tryFn('dualSimProbe', () => sv.setHidden_(false)); } } suppressVPNBlue(cfg.hideVPN); applyUpsideDown(cfg.upsideDown); if (cfg.gifOverlayEnabled) logVB('GIF overlay probe enabled (' + cfg.gifLabel + ') - native status-bar GIF injection unsupported in jinsb JS'); const logSig = JSON.stringify({ hideVPN: cfg.hideVPN, carrier: cfg.carrier, rat: cfg.rat, bars: cfg.bars, simEnabled: cfg.simEnabled, targetBars, hideAllStatusIcons: cfg.hideAllStatusIcons, upsideDown: cfg.upsideDown, gifOverlayEnabled: cfg.gifOverlayEnabled, strs: strs.length, sigs: sigs.length }); if (reason !== 'tick' || simState.simChanged || logSig !== lastLogSig) { lastLogSig = logSig; logVB(reason + ' mode=' + (cfg.simEnabled ? 'sim' : 'static') + ' bars=' + targetBars + ' rat=' + cfg.rat + ' carrier=' + cfg.carrier + ' rot=' + cfg.upsideDown + ' hideAll=' + cfg.hideAllStatusIcons); } }; const installHooks = () => { if (hooked || typeof hook !== 'function') return; hooked = true; tryFn('hook:str', () => { hook('STUIStatusBarStringView', 'setText:', (self, orig, text) => { if (!active) return orig(text); const cfg = readCfg(); const t = String(text || '').trim(); if (cfg.hideVPN && /^vpn$/i.test(t)) { if (self.setHidden_) self.setHidden_(true); if (self.setAlpha_) self.setAlpha_(0); return; } if (cfg.hideAllStatusIcons && !/^\\d{1,2}:\\d{2}/.test(t)) { if (self.setHidden_) self.setHidden_(true); if (self.setAlpha_) self.setAlpha_(0); return; } if (ratRe.test(t) && t !== cfg.rat) { const r = orig(cfg.rat); relayoutSafe(self); return r; } if (cfg.carrier && isCarrierStr(t) && t !== cfg.carrier) { const r = orig(cfg.carrier); relayoutSafe(self); return r; } return orig(text); }); logVB('hooked STUIStatusBarStringView setText:'); }); }; installHooks(); onPrefs(() => applyAll('onPrefs')); onSwitch((on) => { active = !!on; if (!active) applyUpsideDown(false); applyAll('onSwitch'); }); after(0.5, () => applyAll('init')); every(1, () => applyAll('tick'));"
 }
