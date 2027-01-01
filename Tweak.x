@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import <objc/message.h>
 
 // === НАСТРОЙКИ ВИЗУАЛА ===
 static BOOL kHideVPNIcon = YES;
@@ -20,12 +21,13 @@ static NSInteger kCustomSignalBars = 4;             // От 0 до 4
 }
 %end
 
-// Запасной перехват по имени view/идентификатору для свежих сборок iOS 27
+// Запасной перехват по тексту для свежих сборок iOS 27
 %hook _UIStatusBarStringView
 - (void)setText:(NSString *)text {
+    UIView *view = (UIView *)self;
     if (kHideVPNIcon && [text isEqualToString:@"VPN"]) {
-        self.hidden = YES;
-        self.alpha = 0.0;
+        view.hidden = YES;
+        view.alpha = 0.0;
         return;
     }
     if ([text containsString:@"LTE"] || [text containsString:@"5G"] || [text containsString:@"4G"] || [text containsString:@"3G"] || [text isEqualToString:@"E"]) {
