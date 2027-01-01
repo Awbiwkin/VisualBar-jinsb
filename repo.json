@@ -1,18 +1,18 @@
 {
-  "name": "VisualBar Repo",
-  "description": "Visual status bar & VPN overlay tweaks for jinsb (iOS 27.0.1)",
-  "packages": [
-    {
-      "id": "com.visual.bar.jinsb",
-      "name": "VisualBar",
-      "version": "1.0.0",
-      "author": "awbiwkin",
-      "description": "Visually hides VPN icon/pill while keeping tunnel active, spoofs signal bars, RAT and carrier name.",
-      "section": "Status Bar",
-      "file": "packages/com.visual.bar.jinsb-1.0.0.json",
-      "sha256": "REPLACE_WITH_SHA256_OF_PACKAGE_JSON",
-      "icon": "icon.png"
-    }
-  ],
-  "icon": "icon.png"
+ "name": "VisualBar Repo",
+ "description": "Visual status bar & VPN overlay tweaks for jinsb (iOS 27.0.1)",
+ "packages": [
+  {
+   "id": "com.visual.bar.jinsb",
+   "name": "VisualBar",
+   "version": "1.0.0",
+   "author": "awbiwkin",
+   "description": "Visually hides VPN icon/pill while keeping tunnel active, spoofs signal bars, RAT and carrier name.",
+   "section": "Status Bar",
+   "file": "packages/com.visual.bar.jinsb-1.0.0.json",
+   "sha256": "c227d6e988f692ee67dd4e8530fe67ffa5ebac38445468bda1fbfe971fe71ae6",
+   "icon": "icon.png"
+  }
+ ],
+ "icon": "icon.png"
 }
