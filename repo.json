@@ -10,7 +10,7 @@
    "description": "Visually hides VPN icon/pill while keeping tunnel active, spoofs signal bars, RAT and carrier name.",
    "section": "Status Bar",
    "file": "packages/com.visual.bar.jinsb-1.0.0.json",
-   "sha256": "65d4278fd4282f3eaeed1823e14c26e9a3ce54cf25d6d357ec228634e7d06ef5",
+   "sha256": "d13efce44750aa3059ede1a4668333faf6b0d580ea8f2c2269603028c84717db",
    "icon": "icon.png"
   }
  ],
