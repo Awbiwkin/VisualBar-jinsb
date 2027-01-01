@@ -1,0 +1,8 @@
+Package: com.visual.bar.jinsb
+Name: VisualBar
+Version: 1.0.0
+Architecture: iphoneos-arm64e
+Description: Hide VPN icon/pill visually, spoof signal bars, RAT label and carrier name for iOS 27.0.1
+Maintainer: visual
+Author: visual
+Section: Tweaks
