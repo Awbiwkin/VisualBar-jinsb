@@ -1,9 +1,9 @@
 {
   "id": "com.visual.bar.jinsb",
   "name": "VisualBar",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "author": "awbiwkin",
-  "description": "Visual status bar & VPN overlay controls for jinsb.",
+  "description": "Choice list of network types, custom carrier text, VPN visual hide attempt, signal bars and verbose diagnostics.",
   "section": "Status Bar",
   "prefs": [
     {
@@ -13,28 +13,57 @@
       "default": true
     },
     {
-      "key": "carrier",
+      "key": "carrierText",
       "title": "Carrier name",
-      "kind": "choice",
-      "default": "StudioNet",
-      "options": ["StudioNet", "Carrier", "5G Lab", "OFF"]
+      "kind": "text",
+      "default": "docomo"
     },
     {
-      "key": "rat",
-      "title": "Network badge",
+      "key": "ratType",
+      "title": "Network type",
       "kind": "choice",
       "default": "5G UW",
-      "options": ["5G UW", "5G", "LTE", "4G", "E"]
+      "options": [
+        "5G UW",
+        "5G+",
+        "5G UC",
+        "5G mmWave",
+        "5G SA",
+        "5G",
+        "LTE+",
+        "LTE-A",
+        "LTE",
+        "4G+",
+        "4G",
+        "3G",
+        "H+",
+        "H",
+        "E",
+        "EDGE",
+        "G",
+        "GPRS",
+        "Wi-Fi",
+        "Wi-Fi 6E",
+        "Wi-Fi 7",
+        "Satellite",
+        "SOS"
+      ]
     },
     {
       "key": "bars",
-      "title": "Signal bars",
+      "title": "Signal bars (0-4)",
       "kind": "slider",
       "default": 4,
       "min": 0,
       "max": 4,
       "step": 1
+    },
+    {
+      "key": "verboseLogs",
+      "title": "Verbose diagnostic logs",
+      "kind": "switch",
+      "default": true
     }
   ],
-  "script": "let enabled = true; const apply = () => { if (typeof log === 'function') log('[VisualBar] ' + JSON.stringify({ enabled, hideVPN: pref('hideVPN'), carrier: pref('carrier'), rat: pref('rat'), bars: pref('bars') })); }; onPrefs(apply); onSwitch(v => { enabled = !!v; apply(); }); after(0.5, apply);"
+  "script": "const dbg = (msg) => { if (pref('verboseLogs') !== false && typeof log === 'function') log('[VisualBar] ' + msg); }; const safe = (tag, fn) => { try { return fn(); } catch (e) { dbg('ERR ' + tag + ': ' + e); return null; } }; let enabled = true; let hooked = false; const ratRegex = /^(5G(\\s?(UW|UC|mmWave|SA|\\+))?|LTE(-A|\\+)?|4G\\+?|3G|H\\+?|EDGE|E|GPRS|G|Wi-Fi(\\s?(6E|7))?|Satellite|SOS)$/i; const applyNow = (reason) => { if (!enabled) { dbg('skip apply (' + reason + '), disabled'); return; } const hideVPN = !!pref('hideVPN'); const carrier = String(pref('carrierText') || ''); const rat = String(pref('ratType') || '5G'); const bars = Math.max(0, Math.min(4, Number(pref('bars')) || 0)); dbg('apply (' + reason + ') hideVPN=' + hideVPN + ' carrier=\"' + carrier + '\" rat=\"' + rat + '\" bars=' + bars); const vpnClasses = ['_UIStatusBarVPNItem', '_UIStatusBarIndicatorVPNItem', '_UIStatusBarVPNView']; const found = []; for (const c of vpnClasses) { const arr = safe('views:' + c, () => views(c)) || []; if (arr.length) found.push(c + ':' + arr.length); for (const v of arr) { safe('vpnHide:' + c, () => { if (v.setHidden_) v.setHidden_(hideVPN); if (v.setAlpha_) v.setAlpha_(hideVPN ? 0 : 1); }); } } const strs = safe('views:str', () => views('_UIStatusBarStringView')) || []; if (strs.length) found.push('str:' + strs.length); for (const s of strs) { safe('strPatch', () => { const t = s.text ? String(s.text() || '') : ''; if (t === 'VPN') { if (s.setHidden_) s.setHidden_(hideVPN); if (s.setAlpha_) s.setAlpha_(hideVPN ? 0 : 1); dbg('str VPN -> hidden=' + hideVPN); } else if (rat && ratRegex.test(t) && s.setText_) { s.setText_(rat); dbg('str RAT \"' + t + '\" -> \"' + rat + '\"'); } }); } const sigs = safe('views:sig', () => views('_UIStatusBarCellularSignalView')) || []; if (sigs.length) found.push('sig:' + sigs.length); for (const sv of sigs) { safe('sigBars', () => { if (sv.respondsToSelector_ && sv.respondsToSelector_('setNumberOfActiveBars:')) { sv.setNumberOfActiveBars_(bars); dbg('sig bars -> ' + bars); } }); } dbg('found views: ' + (found.length ? found.join(', ') : 'NONE')); }; const installHooks = () => { if (hooked) return; hooked = true; safe('hook:strSetText', () => { hook('_UIStatusBarStringView', 'setText:', (self, orig, text) => { const t = String(text || ''); if (enabled && pref('hideVPN') && t === 'VPN') { dbg('hook setText blocked VPN'); safe('hideVPN', () => { if (self.setHidden_) self.setHidden_(true); if (self.setAlpha_) self.setAlpha_(0); }); return; } const rat = String(pref('ratType') || ''); if (enabled && rat && ratRegex.test(t)) { dbg('hook setText RAT \"' + t + '\" -> \"' + rat + '\"'); return orig(rat); } return orig(text); }); }); safe('hook:entryString', () => { hook('_UIStatusBarDataCellularEntry', 'string', (self, orig) => { const origVal = orig(); const c = String(pref('carrierText') || ''); if (enabled && c.length) { dbg('hook entry.string \"' + origVal + '\" -> \"' + c + '\"'); return c; } return origVal; }); }); safe('hook:entryBars', () => { hook('_UIStatusBarDataCellularEntry', 'displayValue', (self, orig) => { const origVal = orig(); if (enabled) { const bars = Math.max(0, Math.min(4, Number(pref('bars')) || 0)); return bars; } return origVal; }); }); safe('hook:ccAttribs', () => { hook('CCUISensorActivityDataProvider', 'activeSensorActivityAttributions', (self, orig) => { const res = orig(); if (enabled && pref('hideVPN')) { dbg('hook CC attributions cleared (was ' + (res && res.count ? res.count() : '?') + ')'); return []; } return res; }); }); dbg('hooks installed'); }; installHooks(); onPrefs(() => { installHooks(); applyNow('onPrefs'); }); onSwitch((on) => { enabled = !!on; installHooks(); applyNow('onSwitch'); }); after(0.5, () => applyNow('after-0.5')); every(3, () => applyNow('tick-3s'));"
 }
