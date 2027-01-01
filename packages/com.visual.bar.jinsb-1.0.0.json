@@ -1,0 +1,17 @@
+{
+  "id": "com.visual.bar.jinsb",
+  "name": "VisualBar",
+  "version": "1.0.0",
+  "author": "awbiwkin",
+  "description": "Visual overlay config for SpringBoard / Control Center.",
+  "target": "SpringBoard",
+  "script": "scripts/visualbar.js",
+  "config": {
+    "hideVPNIcon": true,
+    "hideControlCenterVPN": true,
+    "carrierName": "StudioNet",
+    "ratLabel": "5G UW",
+    "signalBars": 4,
+    "multitaskPreset": "split-right"
+  }
+}
