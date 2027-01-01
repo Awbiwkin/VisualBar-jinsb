@@ -1,0 +1,32 @@
+name: Build VisualBar Tweak
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies & Theos
+        run: |
+          brew install ldid xz
+          git clone --recursive https://github.com/theos/theos.git ~/theos
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+
+      - name: Compile tweak
+        run: |
+          export THEOS=$HOME/theos
+          make package FINALPACKAGE=1
+
+      - name: Upload built package and dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: VisualBar-iOS27-arm64e
+          path: |
+            packages/*.deb
+            .theos/obj/arm64e/*.dylib
