@@ -3,15 +3,38 @@
   "name": "VisualBar",
   "version": "1.0.0",
   "author": "awbiwkin",
-  "description": "Visual overlay config for SpringBoard / Control Center.",
-  "target": "SpringBoard",
-  "script": "scripts/visualbar.js",
-  "config": {
-    "hideVPNIcon": true,
-    "hideControlCenterVPN": true,
-    "carrierName": "StudioNet",
-    "ratLabel": "5G UW",
-    "signalBars": 4,
-    "multitaskPreset": "split-right"
-  }
+  "description": "Visual status bar & VPN overlay controls for jinsb.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "hideVPN",
+      "title": "Hide VPN icon & pill visually",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "carrier",
+      "title": "Carrier name",
+      "kind": "choice",
+      "default": "StudioNet",
+      "options": ["StudioNet", "Carrier", "5G Lab", "OFF"]
+    },
+    {
+      "key": "rat",
+      "title": "Network badge",
+      "kind": "choice",
+      "default": "5G UW",
+      "options": ["5G UW", "5G", "LTE", "4G", "E"]
+    },
+    {
+      "key": "bars",
+      "title": "Signal bars",
+      "kind": "slider",
+      "default": 4,
+      "min": 0,
+      "max": 4,
+      "step": 1
+    }
+  ],
+  "script": "let enabled = true; const apply = () => { if (typeof log === 'function') log('[VisualBar] ' + JSON.stringify({ enabled, hideVPN: pref('hideVPN'), carrier: pref('carrier'), rat: pref('rat'), bars: pref('bars') })); }; onPrefs(apply); onSwitch(v => { enabled = !!v; apply(); }); after(0.5, apply);"
 }
