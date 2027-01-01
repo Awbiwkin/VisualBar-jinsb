@@ -1,0 +1,24 @@
+name: Update Package SHA256
+on:
+  workflow_dispatch:
+jobs:
+  hash:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          HASH=$(sha256sum packages/com.visual.bar.jinsb-1.0.0.json | awk '{print $1}')
+          python3 -c '
+          import json
+          p = "repo.json"
+          data = json.load(open(p))
+          data["packages"][0]["sha256"] = "'"$HASH"'"
+          json.dump(data, open(p, "w"), indent=1)
+          '
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add repo.json
+          git commit -m "Update sha256" || exit 0
+          git push
